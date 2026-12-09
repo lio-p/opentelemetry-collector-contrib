@@ -24,3 +24,13 @@ sending_queue:
         partition:
             metadata_keys: []  # default
 ```
+
+## Feature Gates
+
+This component has the following feature gates:
+
+| Feature Gate | Stage | Description | From Version | To Version | Reference |
+| ------------ | ----- | ----------- | ------------ | ---------- | --------- |
+| `exporter.clickhouse.fastNativeLogs` | beta | When enabled, exports OTLP logs over single-endpoint native ClickHouse TCP using pooled ch-go/proto columnar blocks when the target table matches the canonical schema. | v0.167.0 | N/A | [Link](https://github.com/lio-p/opentelemetry-collector-contrib/issues/1) |
+
+For more information about feature gates, see the [Feature Gates](https://github.com/open-telemetry/opentelemetry-collector/blob/main/featuregate/README.md) documentation.

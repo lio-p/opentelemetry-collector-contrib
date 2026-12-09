@@ -23,6 +23,7 @@ import (
 
 type logsExporter struct {
 	db             driver.Conn
+	fast           *fastNativeLogs
 	insertSQL      string
 	schemaFeatures struct {
 		EventName bool
@@ -34,6 +35,7 @@ type logsExporter struct {
 
 func newLogsExporter(logger *zap.Logger, cfg *Config) *logsExporter {
 	return &logsExporter{
+		fast:   newFastNativeLogs(logger, cfg),
 		logger: logger,
 		cfg:    cfg,
 	}
@@ -44,6 +46,7 @@ func (e *logsExporter) start(ctx context.Context, _ component.Host) error {
 	if err != nil {
 		return err
 	}
+	e.fast.captureOptions(opt)
 
 	e.db, err = internal.NewClickhouseClientFromOptions(opt, e.cfg.shouldCreateSchema())
 	if err != nil {
@@ -64,10 +67,12 @@ func (e *logsExporter) start(ctx context.Context, _ component.Host) error {
 	if err != nil {
 		e.logger.Error("schema detection failed", zap.Error(err))
 	}
+	schemaReady := err == nil
 
 	if err := e.renderInsertLogsSQL(); err != nil {
 		return fmt.Errorf("render logs insert sql: %w", err)
 	}
+	e.fast.initFromStart(ctx, e, schemaReady)
 
 	return nil
 }
@@ -92,6 +97,7 @@ func (e *logsExporter) detectSchemaFeatures(ctx context.Context) error {
 }
 
 func (e *logsExporter) shutdown(_ context.Context) error {
+	e.fast.close()
 	if e.db != nil {
 		return e.db.Close()
 	}
@@ -100,6 +106,10 @@ func (e *logsExporter) shutdown(_ context.Context) error {
 }
 
 func (e *logsExporter) pushLogsData(ctx context.Context, ld plog.Logs) error {
+	if handled, err := e.fast.tryPush(ctx, e, ld); handled {
+		return err
+	}
+
 	batch, err := e.db.PrepareBatch(ctx, e.insertSQL)
 	if err != nil {
 		return err
@@ -220,6 +230,7 @@ func (e *logsExporter) renderInsertLogsSQL() error {
 	}
 
 	e.insertSQL = buf.String()
+	e.fast.syncInsertSQL(e.insertSQL, e.schemaFeatures.EventName)
 	return nil
 }
 

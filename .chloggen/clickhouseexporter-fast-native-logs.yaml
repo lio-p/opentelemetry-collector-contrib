@@ -1,0 +1,7 @@
+change_type: enhancement
+component: exporter/clickhouse
+note: Export canonical OTLP logs over single-endpoint native ClickHouse TCP using pooled `ch-go/proto` columnar blocks behind the `exporter.clickhouse.fastNativeLogs` beta feature gate.
+issues: [1]
+subtext: |
+  Eliminates per-row `[]any` interface boxing, transient `map[string]string` allocations, and un-pooled column buffer growth during log insertion (~4x reduction in collector heap churn and ~2x higher 16-vCPU log throughput at >=1 GB/s). Automatically falls back to `clickhouse-go` `PrepareBatch` for HTTP endpoints, multi-host DSNs, JSON mode, custom dial hooks, or non-canonical table column types, and can be disabled via `--feature-gates=-exporter.clickhouse.fastNativeLogs`.
+change_logs: [user]
