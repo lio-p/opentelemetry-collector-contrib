@@ -22,3 +22,14 @@ sending_queue:
 tests:
   config:
     endpoint: clickhouse://localhost:9000
+
+feature_gates:
+  - id: exporter.clickhouse.fastNativeLogs
+    description: >-
+      When enabled, exports OTLP logs over single-endpoint native ClickHouse TCP
+      using pooled ch-go/proto columnar blocks when the target table matches the
+      canonical schema.
+    stage: beta
+    from_version: v0.167.0
+    reference_url: https://github.com/lio-p/opentelemetry-collector-contrib/issues/1
+
